@@ -131,12 +131,12 @@ const FindRide = () => {
 
                 <div className="flex items-center gap-4 mb-6 pb-6 border-b border-brand-border">
                   <div className="w-12 h-12 bg-gradient-to-br from-primary to-cyan rounded-full flex items-center justify-center text-white font-bold text-xl shadow-inner">
-                    {ride.driver.name.charAt(0)}
+                    {ride.driver?.name?.charAt(0) || '?'}
                   </div>
                   <div>
-                    <p className="font-semibold text-navy">{ride.driver.name}</p>
+                    <p className="font-semibold text-navy">{ride.driver?.name || 'Unknown Driver'}</p>
                     <p className="text-xs text-brand-paragraph flex items-center gap-1 mt-0.5">
-                      ⭐ 4.9 • {ride.driver.carModel}
+                      ⭐ 4.9 • {ride.driver?.carModel || 'Unknown Car'}
                     </p>
                   </div>
                 </div>
@@ -146,7 +146,7 @@ const FindRide = () => {
                     <span className="text-primary font-bold">{ride.availableSeats}</span> seats left
                   </div>
                   {/* Hide the book button if the current user is the driver */}
-                  {(!JSON.parse(localStorage.getItem('user')) || ride.driver._id !== JSON.parse(localStorage.getItem('user'))._id) && (
+                  {(!JSON.parse(localStorage.getItem('user')) || ride.driver?._id !== JSON.parse(localStorage.getItem('user'))._id) && (
                     <button 
                       onClick={() => handleBook(ride._id)}
                       className="bg-navy hover:bg-secondary text-white font-bold py-2 px-6 rounded-xl transition-colors shadow-md"

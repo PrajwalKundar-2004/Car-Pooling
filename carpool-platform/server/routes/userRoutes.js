@@ -8,10 +8,34 @@ const { protect } = require('../middleware/authMiddleware');
 // @access  Private
 router.post('/verify-driver', protect, async (req, res) => {
   try {
-    const { drivingLicense, carModel, carRegistrationNumber } = req.body;
+    let { drivingLicense, carModel, carRegistrationNumber } = req.body;
 
     if (!drivingLicense || !carModel || !carRegistrationNumber) {
       return res.status(400).json({ message: 'Please provide all driver details' });
+    }
+
+    // Normalize strings: convert to uppercase and remove all non-alphanumeric characters (spaces, hyphens, invisible chars)
+    drivingLicense = drivingLicense.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    carRegistrationNumber = carRegistrationNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    const dlRegex = /^[A-Z]{2}[0-9]{2}[0-9]{4}[0-9]{7}$/;
+    if (!dlRegex.test(drivingLicense)) {
+      return res.status(400).json({ message: '❌ Invalid Driving Licence Number Format.' });
+    }
+
+    const vehicleRegex = /^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$/;
+    if (!vehicleRegex.test(carRegistrationNumber)) {
+      return res.status(400).json({ message: '❌ Invalid Vehicle Registration Number.' });
+    }
+
+    const VerifiedDriver = require('../models/VerifiedDriver');
+    const verifiedRecord = await VerifiedDriver.findOne({
+      licenceNumber: drivingLicense,
+      vehicleNumber: carRegistrationNumber
+    });
+
+    if (!verifiedRecord) {
+      return res.status(400).json({ message: '❌ Invalid Licence or Vehicle Number. Driver verification failed.' });
     }
 
     // Update user profile using findByIdAndUpdate to avoid pre-save hooks (like password hashing)
@@ -21,7 +45,8 @@ router.post('/verify-driver', protect, async (req, res) => {
         drivingLicense,
         carModel,
         carRegistrationNumber,
-        isVerified: true
+        isVerified: true,
+        verificationStatus: 'Verified'
       },
       { new: true } // returns the updated document
     );

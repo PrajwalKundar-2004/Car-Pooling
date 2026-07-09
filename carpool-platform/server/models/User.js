@@ -48,6 +48,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    verificationStatus: {
+      type: String,
+      default: 'Unverified',
+    },
   },
   {
     timestamps: true,

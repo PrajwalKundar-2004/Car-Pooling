@@ -62,7 +62,7 @@ const MyTrips = () => {
   );
   
   const postedRides = rides.filter(ride => 
-    ride.driver._id === user?._id || ride.driver === user?._id
+    ride.driver?._id === user?._id || ride.driver === user?._id
   );
 
   const displayRides = activeTab === 'booked' ? bookedRides : postedRides;
