@@ -201,38 +201,40 @@ const Dashboard = () => {
               {/* Find a Ride Card */}
               <div 
                 onClick={() => navigate('/find-ride')}
-                className="group bg-white/80 backdrop-blur-xl rounded-[2rem] p-10 border border-white/40 shadow-xl shadow-brand-border/50 hover:shadow-primary/20 hover:border-primary/50 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
+                className="group bg-white/80 backdrop-blur-xl rounded-[2.5rem] p-10 border border-white/60 shadow-xl shadow-brand-border/40 hover:shadow-2xl hover:shadow-primary/30 hover:border-primary/40 transition-all duration-500 transform hover:-translate-y-3 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
               >
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-brand-cyan transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
-                <div className="w-24 h-24 bg-brand-bg rounded-3xl flex items-center justify-center mb-8 group-hover:bg-primary/10 transition-colors duration-500 shadow-inner">
-                  <span className="text-5xl transform group-hover:scale-110 transition-transform duration-500">🔍</span>
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-brand-cyan transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-700 ease-out"></div>
+                <div className="w-28 h-28 bg-brand-bg rounded-[2rem] flex items-center justify-center mb-8 group-hover:bg-primary/10 transition-colors duration-500 shadow-inner relative z-10">
+                  <span className="text-6xl transform group-hover:scale-125 group-hover:-rotate-12 transition-all duration-500 drop-shadow-md">🔍</span>
                 </div>
-                <h2 className="text-3xl font-extrabold text-navy mb-4">Find a Ride</h2>
-                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed">
+                <h2 className="text-3xl font-extrabold text-navy mb-4 relative z-10 group-hover:text-primary transition-colors">Find a Ride</h2>
+                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed relative z-10">
                   Looking for a trip? Search for drivers heading your way and book a seat instantly.
                 </p>
-                <div className="mt-auto w-full bg-primary group-hover:bg-secondary text-white font-bold py-4 px-6 rounded-2xl shadow-lg transition-colors text-lg flex items-center justify-center gap-2">
+                <div className="mt-auto w-full bg-gradient-to-r from-primary to-cyan text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-primary/30 group-hover:shadow-primary/50 transition-all text-lg flex items-center justify-center gap-3 transform group-hover:scale-105 relative z-10">
                   <span>Search Rides</span>
-                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  <span className="group-hover:translate-x-2 transition-transform duration-300">→</span>
                 </div>
               </div>
 
               {/* Offer a Ride Card */}
               <div 
                 onClick={handleOfferRide}
-                className="group bg-white/80 backdrop-blur-xl rounded-[2rem] p-10 border border-white/40 shadow-xl shadow-brand-border/50 hover:shadow-brand-cyan/20 hover:border-brand-cyan/50 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
+                className="group bg-white/80 backdrop-blur-xl rounded-[2.5rem] p-10 border border-white/60 shadow-xl shadow-brand-border/40 hover:shadow-2xl hover:shadow-brand-cyan/30 hover:border-brand-cyan/40 transition-all duration-500 transform hover:-translate-y-3 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
               >
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-cyan to-primary transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
-                <div className="w-24 h-24 bg-brand-bg rounded-3xl flex items-center justify-center mb-8 group-hover:bg-brand-cyan/10 transition-colors duration-500 shadow-inner">
-                  <span className="text-5xl transform group-hover:scale-110 transition-transform duration-500">🚘</span>
+                <div className="absolute inset-0 bg-gradient-to-br from-brand-cyan/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-cyan to-primary transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-700 ease-out"></div>
+                <div className="w-28 h-28 bg-brand-bg rounded-[2rem] flex items-center justify-center mb-8 group-hover:bg-brand-cyan/10 transition-colors duration-500 shadow-inner relative z-10">
+                  <span className="text-6xl transform group-hover:scale-125 group-hover:rotate-12 transition-all duration-500 drop-shadow-md">🚘</span>
                 </div>
-                <h2 className="text-3xl font-extrabold text-navy mb-4">Offer a Ride</h2>
-                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed">
+                <h2 className="text-3xl font-extrabold text-navy mb-4 relative z-10 group-hover:text-brand-cyan transition-colors">Offer a Ride</h2>
+                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed relative z-10">
                   Driving somewhere? Post your empty seats and split the cost with passengers.
                 </p>
-                <div className="mt-auto w-full bg-brand-cyan group-hover:bg-primary text-white font-bold py-4 px-6 rounded-2xl shadow-lg transition-colors text-lg flex items-center justify-center gap-2">
+                <div className="mt-auto w-full bg-gradient-to-r from-brand-cyan to-primary text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-brand-cyan/30 group-hover:shadow-brand-cyan/50 transition-all text-lg flex items-center justify-center gap-3 transform group-hover:scale-105 relative z-10">
                   <span>Create a Trip</span>
-                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  <span className="group-hover:translate-x-2 transition-transform duration-300">→</span>
                 </div>
               </div>
 

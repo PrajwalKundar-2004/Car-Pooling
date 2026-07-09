@@ -9,6 +9,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [tickets, setTickets] = useState([]);
+  const [users, setUsers] = useState([]);
   const [replyMessages, setReplyMessages] = useState({});
   const [replyLoading, setReplyLoading] = useState({});
 
@@ -18,6 +19,8 @@ const AdminDashboard = () => {
       navigate('/admin-secret-portal');
     } else if (activeTab === 'support') {
       fetchTickets();
+    } else if (activeTab === 'users') {
+      fetchUsers();
     }
   }, [navigate, activeTab]);
 
@@ -28,6 +31,16 @@ const AdminDashboard = () => {
       setTickets(data);
     } catch (error) {
       toast.error('Failed to load tickets');
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const adminToken = localStorage.getItem('admin_token') || (localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user'))?.token : '');
+      const data = await authService.getAllUsers(adminToken);
+      setUsers(data);
+    } catch (error) {
+      toast.error('Failed to load users');
     }
   };
 
@@ -101,6 +114,14 @@ const AdminDashboard = () => {
               >
                 Support Tickets
               </button>
+              <button
+                onClick={() => setActiveTab('users')}
+                className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm ${
+                  activeTab === 'users' ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-purple-500/30' : 'bg-white text-brand-paragraph hover:text-indigo-600 border border-brand-border hover:border-indigo-200'
+                }`}
+              >
+                Users Log
+              </button>
               <div className="h-8 w-px bg-brand-border mx-2"></div>
               <button
                 onClick={handleLogout}
@@ -148,6 +169,14 @@ const AdminDashboard = () => {
               Support Tickets
             </button>
             <button
+              onClick={() => { setActiveTab('users'); setIsMobileMenuOpen(false); }}
+              className={`block w-full text-left px-4 py-3 rounded-xl text-base font-bold ${
+                activeTab === 'users' ? 'bg-indigo-50 text-indigo-700' : 'text-brand-paragraph'
+              }`}
+            >
+              Users Log
+            </button>
+            <button
               onClick={handleLogout}
               className="block w-full text-left px-4 py-3 mt-2 rounded-xl text-base font-bold text-red-500 bg-red-50"
             >
@@ -172,11 +201,12 @@ const AdminDashboard = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Stats Widget */}
-              <div className="bg-white rounded-3xl p-8 border border-brand-border shadow-xl hover:shadow-indigo-500/10 transition-shadow col-span-1">
-                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center text-3xl mb-6">
+              <div className="group bg-white rounded-3xl p-8 border border-brand-border shadow-xl hover:shadow-2xl hover:shadow-indigo-500/20 transition-all duration-300 transform hover:-translate-y-2 col-span-1 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center text-3xl mb-6 shadow-sm group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 relative z-10">
                   📈
                 </div>
-                <h3 className="text-lg font-bold text-navy mb-6">System Health</h3>
+                <h3 className="text-lg font-bold text-navy mb-6 relative z-10">System Health</h3>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center pb-4 border-b border-brand-border">
                     <span className="text-brand-paragraph font-medium">Server Status</span>
@@ -207,6 +237,65 @@ const AdminDashboard = () => {
               </div>
             </div>
           </div>
+        ) : activeTab === 'users' ? (
+          <div className="animate-fade-in-up max-w-7xl mx-auto">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-3xl font-extrabold text-navy tracking-tight">Users Log</h2>
+                <p className="text-brand-paragraph mt-2">View all registered users on the platform.</p>
+              </div>
+              <div className="bg-indigo-100 text-indigo-700 font-bold px-4 py-2 rounded-xl shadow-sm">
+                {users.length} Total Users
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl shadow-xl border border-brand-border overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-brand-bg border-b border-brand-border text-xs font-bold text-brand-paragraph uppercase tracking-wider">
+                      <th className="px-6 py-5">User</th>
+                      <th className="px-6 py-5">Email</th>
+                      <th className="px-6 py-5">Role Status</th>
+                      <th className="px-6 py-5">Joined Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-brand-border">
+                    {users.map(u => (
+                      <tr key={u._id} className="hover:bg-indigo-50/50 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center text-white font-bold shadow-md">
+                              {u.name?.charAt(0) || 'U'}
+                            </div>
+                            <span className="font-bold text-navy text-base">{u.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 font-medium text-brand-paragraph">{u.email}</td>
+                        <td className="px-6 py-4">
+                          {u.isVerified ? (
+                            <span className="bg-green-100 text-green-700 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm border border-green-200">Verified Driver</span>
+                          ) : (
+                            <span className="bg-brand-bg text-brand-paragraph px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm border border-brand-border">Passenger</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-brand-paragraph">
+                          {new Date(u.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                        </td>
+                      </tr>
+                    ))}
+                    {users.length === 0 && (
+                      <tr>
+                        <td colSpan="4" className="px-6 py-12 text-center text-brand-paragraph font-medium">
+                          No users found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="animate-fade-in-up max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-8">
@@ -228,7 +317,7 @@ const AdminDashboard = () => {
             ) : (
               <div className="space-y-6">
                 {tickets.map(ticket => (
-                  <div key={ticket._id} className="bg-white border border-brand-border rounded-3xl p-8 shadow-lg hover:shadow-indigo-500/10 transition-shadow">
+                  <div key={ticket._id} className="bg-white border border-brand-border rounded-3xl p-8 shadow-lg hover:shadow-2xl hover:shadow-indigo-500/20 transition-all duration-300 transform hover:-translate-y-1">
                     
                     <div className="flex flex-col sm:flex-row justify-between items-start mb-6 gap-4 border-b border-brand-border pb-6">
                       <div className="flex items-center gap-4 min-w-0">

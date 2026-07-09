@@ -73,11 +73,30 @@ const adminLogout = async () => {
   return data;
 };
 
+const getAllUsers = async (token) => {
+  const response = await fetch('http://localhost:5000/api/users/all', {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}` // Though admin might use cookies, sending token is safe if stored
+    },
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch users');
+  }
+
+  return data;
+};
+
 const authService = {
   register,
   login,
   adminLogin,
-  adminLogout
+  adminLogout,
+  getAllUsers
 };
 
 export default authService;
