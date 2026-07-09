@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  /* User Custom Colors */
+  --color-primary: #0499CC;
+  --color-secondary: #0571AB;
+  --color-brand-cyan: #2AC8E1;
+  --color-light-cyan: #59DAEE;
+  --color-navy: #1C2151;
+  --color-brand-bg: #F2F9FE;
+  --color-brand-card: #FFFFFF;
+  --color-brand-border: #B6E2F7;
+  --color-brand-text: #1C2151;
+  --color-brand-paragraph: #64768E;
+  --color-brand-muted: #A0A6B1;
+}
+
+/* Base styles to apply background and text colors automatically */
+@layer base {
+  body {
+    background-color: var(--color-brand-bg);
+    color: var(--color-brand-text);
+  }
+}

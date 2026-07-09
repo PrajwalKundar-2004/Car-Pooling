@@ -1,0 +1,27 @@
+const express = require('express');
+const router = express.Router();
+const { createRide, getAllRides, bookRide, getMyRides } = require('../controllers/rideController');
+const { protect } = require('../middleware/authMiddleware');
+
+// @route   GET /api/rides/my-trips
+// @desc    Get user's booked and posted rides
+// @access  Private
+// NOTE: This must come BEFORE /:id so 'my-trips' isn't treated as an ID
+router.get('/my-trips', protect, getMyRides);
+
+// @route   POST /api/rides
+// @desc    Create a new ride
+// @access  Private
+router.post('/', protect, createRide);
+
+// @route   GET /api/rides
+// @desc    Get all active rides
+// @access  Public
+router.get('/', getAllRides);
+
+// @route   POST /api/rides/:id/book
+// @desc    Book a seat on a ride
+// @access  Private
+router.post('/:id/book', protect, bookRide);
+
+module.exports = router;
