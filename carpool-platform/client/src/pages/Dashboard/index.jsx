@@ -13,6 +13,8 @@ const Dashboard = () => {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   useEffect(() => {
     let intervalId;
     if (activeTab === 'support') {
@@ -75,48 +77,107 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-brand-bg font-sans pb-16">
       {/* Navigation Bar */}
-      <nav className="bg-brand-card/80 backdrop-blur-md border-b border-brand-border px-4 py-4 sm:px-8 flex justify-between items-center shadow-sm sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-primary to-brand-cyan rounded-xl flex items-center justify-center text-white shadow-lg transform transition-transform hover:scale-105">
-            <span className="text-xl">🚗</span>
+      <nav className="bg-brand-card/80 backdrop-blur-md border-b border-brand-border sticky top-0 z-50 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
+            {/* Logo area */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-primary to-brand-cyan rounded-xl flex items-center justify-center text-white shadow-lg transform transition-transform hover:scale-105">
+                <span className="text-xl">🚗</span>
+              </div>
+              <span className="text-2xl font-extrabold text-navy tracking-tight hidden sm:block">Carpool</span>
+            </div>
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center gap-6">
+              <div className="flex flex-col text-right">
+                <span className="text-sm font-bold text-navy">Hey, {user?.name || 'User'} 👋</span>
+                {user?.isVerified ? (
+                  <span className="text-xs text-primary font-bold">✔ Verified Driver</span>
+                ) : (
+                  <span className="text-xs text-brand-muted">Passenger</span>
+                )}
+              </div>
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`text-sm font-bold transition-all ${activeTab === 'home' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
+              >
+                Dashboard
+              </button>
+              <button
+                onClick={() => navigate('/my-trips')}
+                className="text-sm font-bold text-brand-paragraph hover:text-navy transition-all"
+              >
+                My Trips
+              </button>
+              <button
+                onClick={() => setActiveTab('support')}
+                className={`text-sm font-bold transition-all ${activeTab === 'support' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
+              >
+                Support
+              </button>
+              <div className="h-6 w-px bg-brand-border mx-2"></div>
+              <button
+                onClick={handleLogout}
+                className="text-sm font-bold text-white bg-navy hover:bg-primary px-5 py-2 rounded-xl transition-all shadow-md"
+              >
+                Log Out
+              </button>
+            </div>
+
+            {/* Mobile menu button */}
+            <div className="md:hidden flex items-center gap-4">
+              <div className="text-right">
+                <span className="text-sm font-bold text-navy truncate max-w-[100px] block">Hi, {user?.name || 'User'}</span>
+              </div>
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="text-navy hover:text-primary focus:outline-none p-2 bg-brand-bg rounded-xl border border-brand-border"
+              >
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  {isMobileMenuOpen ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  ) : (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                  )}
+                </svg>
+              </button>
+            </div>
           </div>
-          <span className="text-2xl font-extrabold text-navy tracking-tight hidden sm:block">Carpool</span>
         </div>
-        
-        <div className="flex items-center gap-6">
-          <div className="hidden md:flex flex-col text-right">
-            <span className="text-sm font-bold text-navy">Hey, {user?.name || 'User'} 👋</span>
-            {user?.isVerified ? (
-              <span className="text-xs text-primary font-bold">✔ Verified Driver</span>
-            ) : (
-              <span className="text-xs text-brand-muted">Passenger</span>
-            )}
+
+        {/* Mobile Navigation Menu */}
+        <div className={`md:hidden overflow-hidden transition-all duration-300 ${isMobileMenuOpen ? 'max-h-80 border-t border-brand-border' : 'max-h-0'}`}>
+          <div className="bg-white px-4 py-4 space-y-2 shadow-inner">
+            <button
+              onClick={() => { setActiveTab('home'); setIsMobileMenuOpen(false); }}
+              className={`block w-full text-left px-4 py-3 rounded-xl text-base font-bold ${
+                activeTab === 'home' ? 'bg-primary/10 text-primary' : 'text-brand-paragraph'
+              }`}
+            >
+              Dashboard
+            </button>
+            <button
+              onClick={() => { navigate('/my-trips'); setIsMobileMenuOpen(false); }}
+              className="block w-full text-left px-4 py-3 rounded-xl text-base font-bold text-brand-paragraph"
+            >
+              My Trips
+            </button>
+            <button
+              onClick={() => { setActiveTab('support'); setIsMobileMenuOpen(false); }}
+              className={`block w-full text-left px-4 py-3 rounded-xl text-base font-bold ${
+                activeTab === 'support' ? 'bg-primary/10 text-primary' : 'text-brand-paragraph'
+              }`}
+            >
+              Support
+            </button>
+            <button
+              onClick={handleLogout}
+              className="block w-full text-left px-4 py-3 mt-2 rounded-xl text-base font-bold text-white bg-navy"
+            >
+              Log Out
+            </button>
           </div>
-          <button
-            onClick={() => setActiveTab('home')}
-            className={`text-sm font-bold transition-all ${activeTab === 'home' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
-          >
-            Dashboard
-          </button>
-          <button
-            onClick={() => navigate('/my-trips')}
-            className="text-sm font-bold text-brand-paragraph hover:text-navy transition-all"
-          >
-            My Trips
-          </button>
-          <button
-            onClick={() => setActiveTab('support')}
-            className={`text-sm font-bold transition-all ${activeTab === 'support' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
-          >
-            Support
-          </button>
-          <div className="h-6 w-px bg-brand-border mx-2 hidden sm:block"></div>
-          <button
-            onClick={handleLogout}
-            className="text-sm font-bold text-white bg-navy hover:bg-primary px-5 py-2 rounded-xl transition-all shadow-md"
-          >
-            Log Out
-          </button>
         </div>
       </nav>
 

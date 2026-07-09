@@ -231,13 +231,13 @@ const AdminDashboard = () => {
                   <div key={ticket._id} className="bg-white border border-brand-border rounded-3xl p-8 shadow-lg hover:shadow-indigo-500/10 transition-shadow">
                     
                     <div className="flex flex-col sm:flex-row justify-between items-start mb-6 gap-4 border-b border-brand-border pb-6">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-brand-bg rounded-full flex items-center justify-center text-lg font-bold text-indigo-600 border border-indigo-100">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-12 h-12 bg-brand-bg rounded-full flex items-center justify-center text-lg font-bold text-indigo-600 border border-indigo-100 shrink-0">
                           {ticket.user?.name?.charAt(0) || 'U'}
                         </div>
-                        <div>
-                          <h3 className="text-xl font-extrabold text-navy">{ticket.subject}</h3>
-                          <p className="text-sm text-brand-paragraph font-medium mt-1">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-xl font-extrabold text-navy break-words break-all sm:break-normal">{ticket.subject}</h3>
+                          <p className="text-sm text-brand-paragraph font-medium mt-1 break-words break-all sm:break-normal">
                             {ticket.user?.name} &lt;{ticket.user?.email}&gt; • {new Date(ticket.createdAt).toLocaleString()}
                           </p>
                         </div>

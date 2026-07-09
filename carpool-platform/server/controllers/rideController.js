@@ -85,7 +85,7 @@ const getAllRides = async (req, res) => {
     rides = rides.map(ride => {
       const rideObj = ride.toObject();
       const currentUserId = req.user ? req.user._id.toString() : null;
-      if (!currentUserId || rideObj.driver._id.toString() !== currentUserId) {
+      if (!currentUserId || !rideObj.driver || rideObj.driver._id.toString() !== currentUserId) {
         rideObj.passengers = rideObj.passengers.map(p => {
           delete p.tripVerificationCode;
           return p;
@@ -179,7 +179,7 @@ const getMyRides = async (req, res) => {
     // Filter out trip verification codes for passengers
     rides = rides.map(ride => {
       const rideObj = ride.toObject();
-      if (rideObj.driver._id.toString() !== userId.toString()) {
+      if (!rideObj.driver || rideObj.driver._id.toString() !== userId.toString()) {
         rideObj.passengers = rideObj.passengers.map(p => {
           delete p.tripVerificationCode;
           return p;
