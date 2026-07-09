@@ -125,6 +125,24 @@ const verifyTripCode = async (rideId, code, token) => {
   return data;
 };
 
+const processPayment = async (rideId, token) => {
+  const response = await fetch(`${API_URL}${rideId}/pay`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to process payment');
+  }
+
+  return data;
+};
+
 const rideService = {
   createRide,
   getAllRides,
@@ -133,6 +151,7 @@ const rideService = {
   cancelRide,
   cancelBooking,
   verifyTripCode,
+  processPayment,
 };
 
 export default rideService;

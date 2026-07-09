@@ -291,6 +291,37 @@ const verifyTripCode = async (req, res) => {
   }
 };
 
+// @desc    Process a dummy payment (Passenger only)
+// @route   POST /api/rides/:id/pay
+// @access  Private
+const processPayment = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const ride = await Ride.findOne({
+      _id: req.params.id,
+      'passengers.user': userId
+    });
+
+    if (!ride) {
+      return res.status(404).json({ message: 'Ride or booking not found' });
+    }
+
+    const passengerIndex = ride.passengers.findIndex(p => p.user.toString() === userId.toString());
+    
+    if (ride.passengers[passengerIndex].verificationStatus !== 'Verified') {
+      return res.status(400).json({ message: 'You must verify the trip before paying.' });
+    }
+
+    ride.passengers[passengerIndex].paymentStatus = 'Paid';
+    await ride.save();
+
+    res.status(200).json({ success: true, message: 'Payment successful!' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error during payment processing' });
+  }
+};
+
 module.exports = {
   createRide,
   getAllRides,
@@ -298,5 +329,6 @@ module.exports = {
   getMyRides,
   cancelRide,
   cancelBooking,
-  verifyTripCode
+  verifyTripCode,
+  processPayment
 };

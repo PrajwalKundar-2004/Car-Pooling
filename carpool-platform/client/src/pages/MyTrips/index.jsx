@@ -11,6 +11,9 @@ const MyTrips = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('booked'); // 'booked' or 'posted'
   const [verificationCodes, setVerificationCodes] = useState({});
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedRideForPayment, setSelectedRideForPayment] = useState(null);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
 
   const handleVerifyCode = async (rideId) => {
     const code = verificationCodes[rideId];
@@ -31,7 +34,9 @@ const MyTrips = () => {
   };
 
   const handlePayment = (rideId) => {
-    toast('Redirecting to Razorpay payment page...', { icon: '💸' });
+    const ride = rides.find(r => r._id === rideId);
+    setSelectedRideForPayment(ride);
+    setShowPaymentModal(true);
   };
 
   const fetchMyTrips = async () => {
@@ -193,7 +198,15 @@ const MyTrips = () => {
                           const myRecord = ride.passengers.find(p => p.user === user?._id || p.user?._id === user?._id);
                           if (!myRecord) return null;
 
-                          if (myRecord.verificationStatus === 'Verified') {
+                          if (myRecord.paymentStatus === 'Paid') {
+                            return (
+                              <div className="flex flex-col gap-3">
+                                <div className="bg-gradient-to-r from-green-400 to-emerald-500 text-white p-4 rounded-xl flex items-center justify-center gap-2 font-bold text-sm shadow-md">
+                                  <span>🎉</span> Trip Verified & Payment Completed!
+                                </div>
+                              </div>
+                            );
+                          } else if (myRecord.verificationStatus === 'Verified') {
                             return (
                               <div className="flex flex-col gap-3">
                                 <div className="bg-green-50 text-green-700 p-3 rounded-lg flex items-center justify-center gap-2 font-bold text-sm border border-green-200">
@@ -287,6 +300,88 @@ const MyTrips = () => {
             ))}
           </div>
         )}
+
+      {/* Razorpay Dummy Modal */}
+      {showPaymentModal && selectedRideForPayment && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in-up">
+          <div className="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+            {/* Razorpay Header */}
+            <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white text-center relative">
+              <button 
+                onClick={() => !paymentProcessing && setShowPaymentModal(false)}
+                className="absolute top-4 right-4 text-white/70 hover:text-white"
+                disabled={paymentProcessing}
+              >
+                ✕
+              </button>
+              <h2 className="text-2xl font-bold tracking-widest mb-1">RAZORPAY</h2>
+              <p className="text-blue-100 text-sm">Secure Payment Gateway</p>
+            </div>
+            
+            {/* Payment Details */}
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6 pb-6 border-b border-gray-100">
+                <div>
+                  <p className="text-sm text-gray-500">Pay to Carpool Platform</p>
+                  <p className="font-bold text-navy">{selectedRideForPayment.origin} to {selectedRideForPayment.destination}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-gray-500">Amount</p>
+                  <p className="text-2xl font-bold text-blue-600">₹{selectedRideForPayment.pricePerSeat}</p>
+                </div>
+              </div>
+              
+              {/* Dummy Options */}
+              <div className="space-y-3 mb-6">
+                <div className="border border-blue-500 bg-blue-50 p-4 rounded-xl flex items-center gap-3 cursor-pointer">
+                  <span className="text-2xl">📱</span>
+                  <div className="font-bold text-navy">UPI / QR Code</div>
+                </div>
+                <div className="border border-gray-200 p-4 rounded-xl flex items-center gap-3 cursor-not-allowed opacity-50">
+                  <span className="text-2xl">💳</span>
+                  <div className="font-bold text-navy">Credit / Debit Card</div>
+                </div>
+              </div>
+
+              <button
+                onClick={async () => {
+                  setPaymentProcessing(true);
+                  try {
+                    const storedUser = JSON.parse(localStorage.getItem('user'));
+                    await rideService.processPayment(selectedRideForPayment._id, storedUser.token);
+                    setTimeout(() => {
+                      toast.success('Payment successful! 🎉');
+                      setPaymentProcessing(false);
+                      setShowPaymentModal(false);
+                      fetchMyTrips();
+                    }, 2000);
+                  } catch (error) {
+                    toast.error(error.message || 'Payment failed');
+                    setPaymentProcessing(false);
+                  }
+                }}
+                disabled={paymentProcessing}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-colors flex justify-center items-center gap-2"
+              >
+                {paymentProcessing ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Processing Secure Payment...
+                  </>
+                ) : (
+                  `Pay ₹${selectedRideForPayment.pricePerSeat} Now`
+                )}
+              </button>
+              <div className="text-center mt-4 text-xs text-gray-400 font-medium">
+                🔒 100% Secure Payments by Razorpay
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       </main>
     </div>
   );
