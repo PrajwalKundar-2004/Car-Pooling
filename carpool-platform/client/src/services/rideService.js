@@ -72,11 +72,47 @@ const getMyRides = async (token) => {
   return data;
 };
 
+const cancelRide = async (rideId, token) => {
+  const response = await fetch(`${API_URL}${rideId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to cancel ride');
+  }
+
+  return data;
+};
+
+const cancelBooking = async (rideId, token) => {
+  const response = await fetch(`${API_URL}${rideId}/book`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to cancel booking');
+  }
+
+  return data;
+};
+
 const rideService = {
   createRide,
   getAllRides,
   bookRide,
   getMyRides,
+  cancelRide,
+  cancelBooking,
 };
 
 export default rideService;

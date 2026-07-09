@@ -73,6 +73,7 @@ const OfferRide = () => {
                 <label className="block text-xs font-semibold text-brand-text mb-2 uppercase tracking-wide">Date</label>
                 <input
                   type="date"
+                  min={new Date().toISOString().split('T')[0]}
                   {...register('date', { required: 'Required' })}
                   className="w-full px-4 py-3 bg-brand-bg border border-brand-border text-navy rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all outline-none text-sm"
                 />

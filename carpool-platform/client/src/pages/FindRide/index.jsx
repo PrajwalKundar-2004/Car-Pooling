@@ -90,6 +90,7 @@ const FindRide = () => {
             />
             <input 
               type="date"
+              min={new Date().toISOString().split('T')[0]}
               value={searchParams.date}
               onChange={(e) => setSearchParams({...searchParams, date: e.target.value})}
               className="flex-1 bg-brand-bg px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-brand-paragraph"
@@ -144,12 +145,15 @@ const FindRide = () => {
                   <div className="text-sm font-medium text-brand-paragraph">
                     <span className="text-primary font-bold">{ride.availableSeats}</span> seats left
                   </div>
-                  <button 
-                    onClick={() => handleBook(ride._id)}
-                    className="bg-navy hover:bg-secondary text-white font-bold py-2 px-6 rounded-xl transition-colors shadow-md"
-                  >
-                    Book Seat
-                  </button>
+                  {/* Hide the book button if the current user is the driver */}
+                  {(!JSON.parse(localStorage.getItem('user')) || ride.driver._id !== JSON.parse(localStorage.getItem('user'))._id) && (
+                    <button 
+                      onClick={() => handleBook(ride._id)}
+                      className="bg-navy hover:bg-secondary text-white font-bold py-2 px-6 rounded-xl transition-colors shadow-md"
+                    >
+                      Book Seat
+                    </button>
+                  )}
                 </div>
 
               </div>

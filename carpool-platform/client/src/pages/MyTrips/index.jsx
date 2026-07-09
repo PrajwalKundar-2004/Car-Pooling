@@ -11,26 +11,50 @@ const MyTrips = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('booked'); // 'booked' or 'posted'
 
-  useEffect(() => {
-    const fetchMyTrips = async () => {
-      try {
-        const storedUser = JSON.parse(localStorage.getItem('user'));
-        if (!storedUser || !storedUser.token) {
-          navigate('/login');
-          return;
-        }
-
-        const data = await rideService.getMyRides(storedUser.token);
-        setRides(data);
-      } catch (error) {
-        toast.error('Failed to load your trips');
-      } finally {
-        setLoading(false);
+  const fetchMyTrips = async () => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      if (!storedUser || !storedUser.token) {
+        navigate('/login');
+        return;
       }
-    };
 
+      const data = await rideService.getMyRides(storedUser.token);
+      setRides(data);
+    } catch (error) {
+      toast.error('Failed to load your trips');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchMyTrips();
   }, [navigate]);
+
+  const handleCancelBooking = async (rideId) => {
+    if (!window.confirm('Are you sure you want to cancel your seat?')) return;
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      await rideService.cancelBooking(rideId, storedUser.token);
+      toast.success('Booking cancelled successfully');
+      fetchMyTrips();
+    } catch (error) {
+      toast.error(error.message || 'Failed to cancel booking');
+    }
+  };
+
+  const handleCancelRide = async (rideId) => {
+    if (!window.confirm('Are you sure you want to cancel this ride? This will affect all booked passengers.')) return;
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      await rideService.cancelRide(rideId, storedUser.token);
+      toast.success('Ride cancelled successfully');
+      fetchMyTrips();
+    } catch (error) {
+      toast.error(error.message || 'Failed to cancel ride');
+    }
+  };
 
   // Filter rides based on active tab
   const bookedRides = rides.filter(ride => 
@@ -129,15 +153,25 @@ const MyTrips = () => {
                 </div>
 
                 {activeTab === 'booked' ? (
-                  <div className="bg-brand-bg rounded-xl p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 bg-gradient-to-br from-primary to-cyan rounded-full flex items-center justify-center text-white font-bold">
-                      {ride.driver?.name?.charAt(0) || 'D'}
+                  <div className="bg-brand-bg rounded-xl p-4 flex flex-col gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 bg-gradient-to-br from-primary to-cyan rounded-full flex items-center justify-center text-white font-bold">
+                        {ride.driver?.name?.charAt(0) || 'D'}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-xs text-brand-paragraph font-bold uppercase tracking-wide">Your Driver</p>
+                        <p className="font-semibold text-navy">{ride.driver?.name || 'Unknown'}</p>
+                        <p className="text-xs text-brand-paragraph">{ride.driver?.carModel} • {ride.driver?.carRegistrationNumber}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-brand-paragraph font-bold uppercase tracking-wide">Your Driver</p>
-                      <p className="font-semibold text-navy">{ride.driver?.name || 'Unknown'}</p>
-                      <p className="text-xs text-brand-paragraph">{ride.driver?.carModel} • {ride.driver?.carRegistrationNumber}</p>
-                    </div>
+                    {ride.status === 'active' && (
+                      <button
+                        onClick={() => handleCancelBooking(ride._id)}
+                        className="w-full mt-2 text-sm font-bold text-red-500 bg-red-50 hover:bg-red-100 py-2 rounded-lg transition-colors"
+                      >
+                        Cancel Booking
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="bg-brand-bg rounded-xl p-4">
@@ -153,8 +187,18 @@ const MyTrips = () => {
                          ))}
                        </div>
                      )}
-                     <div className="mt-3 text-sm font-medium text-brand-paragraph">
-                        <span className="text-primary font-bold">{ride.availableSeats}</span> seats remaining
+                     <div className="mt-3 flex justify-between items-center">
+                        <div className="text-sm font-medium text-brand-paragraph">
+                          <span className="text-primary font-bold">{ride.availableSeats}</span> seats remaining
+                        </div>
+                        {ride.status === 'active' && (
+                          <button
+                            onClick={() => handleCancelRide(ride._id)}
+                            className="text-xs font-bold text-red-500 hover:text-red-700 underline"
+                          >
+                            Cancel Ride
+                          </button>
+                        )}
                      </div>
                   </div>
                 )}

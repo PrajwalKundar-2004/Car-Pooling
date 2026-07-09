@@ -18,6 +18,14 @@ const createRide = async (req, res) => {
       return res.status(400).json({ message: 'Please provide all ride details' });
     }
 
+    // Reject past dates
+    const rideDate = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (rideDate < today) {
+      return res.status(400).json({ message: 'You cannot post a ride for a past date' });
+    }
+
     // 2. Create the ride
     const ride = await Ride.create({
       driver: req.user._id,
@@ -85,41 +93,36 @@ const getAllRides = async (req, res) => {
 // @access  Private
 const bookRide = async (req, res) => {
   try {
-    const ride = await Ride.findById(req.params.id);
+    const userId = req.user._id;
 
-    if (!ride) {
-      return res.status(404).json({ message: 'Ride not found' });
-    }
-
-    // Check if the user is the driver
-    if (ride.driver.toString() === req.user._id.toString()) {
-      return res.status(400).json({ message: 'Drivers cannot book their own rides' });
-    }
-
-    // Check seat availability
-    if (ride.availableSeats < 1) {
-      return res.status(400).json({ message: 'Sorry, this ride is fully booked' });
-    }
-
-    // Check if user has already booked this ride
-    const alreadyBooked = ride.passengers.find(
-      (passenger) => passenger.user.toString() === req.user._id.toString()
+    // Use findOneAndUpdate for atomic concurrency safe booking
+    const ride = await Ride.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        availableSeats: { $gte: 1 }, // Ensure there's a seat
+        driver: { $ne: userId }, // Driver cannot book
+        'passengers.user': { $ne: userId }, // User hasn't booked already
+        status: 'active'
+      },
+      {
+        $inc: { availableSeats: -1 },
+        $push: { passengers: { user: userId, seatsBooked: 1 } }
+      },
+      { new: true }
     );
 
-    if (alreadyBooked) {
-      return res.status(400).json({ message: 'You have already booked a seat on this ride' });
+    if (!ride) {
+      // If no ride returned, figure out why for a good error message
+      const existingRide = await Ride.findById(req.params.id);
+      if (!existingRide) return res.status(404).json({ message: 'Ride not found' });
+      if (existingRide.status !== 'active') return res.status(400).json({ message: 'This ride is no longer active' });
+      if (existingRide.driver.toString() === userId.toString()) return res.status(400).json({ message: 'Drivers cannot book their own rides' });
+      if (existingRide.availableSeats < 1) return res.status(400).json({ message: 'Sorry, this ride is fully booked' });
+      const alreadyBooked = existingRide.passengers.find((p) => p.user.toString() === userId.toString());
+      if (alreadyBooked) return res.status(400).json({ message: 'You have already booked a seat on this ride' });
+      
+      return res.status(400).json({ message: 'Unable to book ride' });
     }
-
-    // Add passenger and decrement seats
-    ride.passengers.push({ user: req.user._id, seatsBooked: 1 });
-    ride.availableSeats -= 1;
-
-    // If fully booked, update status
-    if (ride.availableSeats === 0) {
-      // It stays active until completed, but maybe we can just leave it active and let availableSeats=0 block it from search
-    }
-
-    await ride.save();
 
     res.status(200).json({
       success: true,
@@ -156,9 +159,63 @@ const getMyRides = async (req, res) => {
   }
 };
 
+// @desc    Cancel a ride (Drivers only)
+// @route   DELETE /api/rides/:id
+// @access  Private
+const cancelRide = async (req, res) => {
+  try {
+    const ride = await Ride.findOneAndUpdate(
+      { _id: req.params.id, driver: req.user._id, status: 'active' },
+      { status: 'cancelled' },
+      { new: true }
+    );
+
+    if (!ride) {
+      return res.status(404).json({ message: 'Ride not found or you are not authorized' });
+    }
+
+    res.status(200).json({ success: true, message: 'Ride cancelled successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error while cancelling ride' });
+  }
+};
+
+// @desc    Cancel a booking (Passengers only)
+// @route   DELETE /api/rides/:id/book
+// @access  Private
+const cancelBooking = async (req, res) => {
+  try {
+    // Atomic pull passenger and increment seat
+    const ride = await Ride.findOneAndUpdate(
+      { 
+        _id: req.params.id, 
+        'passengers.user': req.user._id,
+        status: 'active'
+      },
+      {
+        $inc: { availableSeats: 1 },
+        $pull: { passengers: { user: req.user._id } }
+      },
+      { new: true }
+    );
+
+    if (!ride) {
+      return res.status(404).json({ message: 'Booking not found or ride is no longer active' });
+    }
+
+    res.status(200).json({ success: true, message: 'Booking cancelled successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error while cancelling booking' });
+  }
+};
+
 module.exports = {
   createRide,
   getAllRides,
   bookRide,
-  getMyRides
+  getMyRides,
+  cancelRide,
+  cancelBooking
 };
