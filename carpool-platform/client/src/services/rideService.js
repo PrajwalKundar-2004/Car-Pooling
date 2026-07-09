@@ -106,6 +106,25 @@ const cancelBooking = async (rideId, token) => {
   return data;
 };
 
+const verifyTripCode = async (rideId, code, token) => {
+  const response = await fetch(`${API_URL}${rideId}/verify`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ code }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to verify trip code');
+  }
+
+  return data;
+};
+
 const rideService = {
   createRide,
   getAllRides,
@@ -113,6 +132,7 @@ const rideService = {
   getMyRides,
   cancelRide,
   cancelBooking,
+  verifyTripCode,
 };
 
 export default rideService;

@@ -77,9 +77,22 @@ const getAllRides = async (req, res) => {
     }
 
     // Find rides and populate driver details
-    const rides = await Ride.find(query)
+    let rides = await Ride.find(query)
       .populate('driver', 'name email phoneNumber carModel carRegistrationNumber')
       .sort({ date: 1, time: 1 });
+
+    // Ensure passengers don't leak trip verification codes
+    rides = rides.map(ride => {
+      const rideObj = ride.toObject();
+      const currentUserId = req.user ? req.user._id.toString() : null;
+      if (!currentUserId || rideObj.driver._id.toString() !== currentUserId) {
+        rideObj.passengers = rideObj.passengers.map(p => {
+          delete p.tripVerificationCode;
+          return p;
+        });
+      }
+      return rideObj;
+    });
 
     res.status(200).json(rides);
   } catch (error) {
@@ -95,6 +108,8 @@ const bookRide = async (req, res) => {
   try {
     const userId = req.user._id;
 
+    const tripVerificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+
     // Use findOneAndUpdate for atomic concurrency safe booking
     const ride = await Ride.findOneAndUpdate(
       {
@@ -106,7 +121,15 @@ const bookRide = async (req, res) => {
       },
       {
         $inc: { availableSeats: -1 },
-        $push: { passengers: { user: userId, seatsBooked: 1 } }
+        $push: { 
+          passengers: { 
+            user: userId, 
+            seatsBooked: 1,
+            tripVerificationCode: tripVerificationCode,
+            verificationStatus: 'Pending',
+            paymentStatus: 'Pending'
+          } 
+        }
       },
       { new: true }
     );
@@ -143,14 +166,27 @@ const getMyRides = async (req, res) => {
     const userId = req.user._id;
 
     // Find rides where the user is EITHER the driver OR in the passengers array
-    const rides = await Ride.find({
+    let rides = await Ride.find({
       $or: [
         { driver: userId },
         { 'passengers.user': userId }
       ]
     })
       .populate('driver', 'name email phoneNumber carModel carRegistrationNumber')
+      .populate('passengers.user', 'name phoneNumber')
       .sort({ date: 1, time: 1 });
+
+    // Filter out trip verification codes for passengers
+    rides = rides.map(ride => {
+      const rideObj = ride.toObject();
+      if (rideObj.driver._id.toString() !== userId.toString()) {
+        rideObj.passengers = rideObj.passengers.map(p => {
+          delete p.tripVerificationCode;
+          return p;
+        });
+      }
+      return rideObj;
+    });
 
     res.status(200).json(rides);
   } catch (error) {
@@ -211,11 +247,56 @@ const cancelBooking = async (req, res) => {
   }
 };
 
+// @desc    Verify a trip code (Passenger only)
+// @route   POST /api/rides/:id/verify
+// @access  Private
+const verifyTripCode = async (req, res) => {
+  try {
+    const { code } = req.body;
+    const userId = req.user._id;
+
+    if (!code) {
+      return res.status(400).json({ message: 'Please provide a verification code' });
+    }
+
+    const ride = await Ride.findOne({
+      _id: req.params.id,
+      'passengers.user': userId
+    });
+
+    if (!ride) {
+      return res.status(404).json({ message: 'Ride or booking not found' });
+    }
+
+    if (ride.status !== 'active') {
+      return res.status(400).json({ message: 'This ride is no longer active. The verification code has expired.' });
+    }
+
+    const passengerIndex = ride.passengers.findIndex(p => p.user.toString() === userId.toString());
+    
+    if (ride.passengers[passengerIndex].tripVerificationCode !== code) {
+      return res.status(400).json({ message: '❌ Invalid Trip Verification Code. Please enter the correct code provided by the driver.' });
+    }
+
+    ride.passengers[passengerIndex].verificationStatus = 'Verified';
+    // Simulate updating payment status since there's no real payment gateway
+    // ride.passengers[passengerIndex].paymentStatus = 'Paid'; // Leave as Pending for now as per requirement 8 if payment flow is disconnected, wait requirement 7 says "After successful Razorpay payment Update paymentStatus = Paid". I will just update verificationStatus here.
+    
+    await ride.save();
+
+    res.status(200).json({ success: true, message: '✔ Trip Verified Successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error during verification' });
+  }
+};
+
 module.exports = {
   createRide,
   getAllRides,
   bookRide,
   getMyRides,
   cancelRide,
-  cancelBooking
+  cancelBooking,
+  verifyTripCode
 };

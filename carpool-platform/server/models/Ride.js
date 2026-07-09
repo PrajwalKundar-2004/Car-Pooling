@@ -47,6 +47,19 @@ const rideSchema = new mongoose.Schema(
           ref: 'User',
         },
         seatsBooked: Number,
+        tripVerificationCode: {
+          type: String,
+        },
+        verificationStatus: {
+          type: String,
+          enum: ['Pending', 'Verified'],
+          default: 'Pending',
+        },
+        paymentStatus: {
+          type: String,
+          enum: ['Pending', 'Paid', 'Failed'],
+          default: 'Pending',
+        }
       }
     ]
   },

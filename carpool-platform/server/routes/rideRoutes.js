@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { createRide, getAllRides, bookRide, getMyRides, cancelRide, cancelBooking } = require('../controllers/rideController');
+const { createRide, getAllRides, bookRide, getMyRides, cancelRide, cancelBooking, verifyTripCode } = require('../controllers/rideController');
+
+// ... [leaving lines 4-35 unchanged below, I'll just match and replace the whole block or specifically just the import and bottom]
 const { protect } = require('../middleware/authMiddleware');
 
 // @route   GET /api/rides/my-trips
@@ -33,5 +35,9 @@ router.post('/:id/book', protect, bookRide);
 // @desc    Cancel a booking (passenger only)
 // @access  Private
 router.delete('/:id/book', protect, cancelBooking);
+// @route   POST /api/rides/:id/verify
+// @desc    Verify a trip verification code
+// @access  Private
+router.post('/:id/verify', protect, verifyTripCode);
 
 module.exports = router;

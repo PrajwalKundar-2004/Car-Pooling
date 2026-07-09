@@ -1,10 +1,43 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import supportService from '../../services/supportService';
+import toast from 'react-hot-toast';
 
 const Dashboard = () => {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('home'); // 'home' or 'support'
+  const [tickets, setTickets] = useState([]);
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let intervalId;
+    if (activeTab === 'support') {
+      fetchTickets(); // Initial fetch
+      intervalId = setInterval(() => {
+        fetchTickets();
+      }, 5000); // Poll every 5 seconds for real-time updates
+    }
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [activeTab]);
+
+  const fetchTickets = async () => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      if (storedUser && storedUser.token) {
+        const data = await supportService.getMyTickets(storedUser.token);
+        setTickets(data);
+      }
+    } catch (error) {
+      console.error('Failed to load support tickets', error);
+      toast.error('Failed to load your tickets from the server.');
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -19,31 +52,68 @@ const Dashboard = () => {
     }
   };
 
+  const handleCreateTicket = async (e) => {
+    e.preventDefault();
+    if (!subject || !message) {
+      return toast.error('Subject and message are required');
+    }
+    try {
+      setLoading(true);
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      await supportService.createTicket({ subject, message }, storedUser.token);
+      toast.success('Support ticket submitted! Check your email.');
+      setSubject('');
+      setMessage('');
+      fetchTickets();
+    } catch (error) {
+      toast.error(error.message || 'Failed to submit ticket');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-brand-bg font-sans">
+    <div className="min-h-screen bg-brand-bg font-sans pb-16">
       {/* Navigation Bar */}
-      <nav className="bg-brand-card border-b border-brand-border px-4 py-4 sm:px-8 flex justify-between items-center shadow-sm sticky top-0 z-50">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-gradient-to-br from-primary to-cyan rounded-lg flex items-center justify-center text-white shadow-md">
-            🚗
+      <nav className="bg-brand-card/80 backdrop-blur-md border-b border-brand-border px-4 py-4 sm:px-8 flex justify-between items-center shadow-sm sticky top-0 z-50">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-primary to-brand-cyan rounded-xl flex items-center justify-center text-white shadow-lg transform transition-transform hover:scale-105">
+            <span className="text-xl">🚗</span>
           </div>
-          <span className="text-xl font-bold text-navy tracking-tight">Carpool</span>
+          <span className="text-2xl font-extrabold text-navy tracking-tight hidden sm:block">Carpool</span>
         </div>
         
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:block text-sm font-semibold text-brand-paragraph">
-            Hey, {user?.name || 'User'} 👋
-            {user?.isVerified && <span className="ml-2 text-primary" title="Verified Driver">✓</span>}
+        <div className="flex items-center gap-6">
+          <div className="hidden md:flex flex-col text-right">
+            <span className="text-sm font-bold text-navy">Hey, {user?.name || 'User'} 👋</span>
+            {user?.isVerified ? (
+              <span className="text-xs text-primary font-bold">✔ Verified Driver</span>
+            ) : (
+              <span className="text-xs text-brand-muted">Passenger</span>
+            )}
           </div>
           <button
+            onClick={() => setActiveTab('home')}
+            className={`text-sm font-bold transition-all ${activeTab === 'home' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
+          >
+            Dashboard
+          </button>
+          <button
             onClick={() => navigate('/my-trips')}
-            className="text-sm font-semibold text-navy hover:text-primary transition-all hidden sm:block"
+            className="text-sm font-bold text-brand-paragraph hover:text-navy transition-all"
           >
             My Trips
           </button>
           <button
+            onClick={() => setActiveTab('support')}
+            className={`text-sm font-bold transition-all ${activeTab === 'support' ? 'text-primary' : 'text-brand-paragraph hover:text-navy'}`}
+          >
+            Support
+          </button>
+          <div className="h-6 w-px bg-brand-border mx-2 hidden sm:block"></div>
+          <button
             onClick={handleLogout}
-            className="text-sm font-semibold text-primary hover:text-white border border-primary hover:bg-primary px-4 py-2 rounded-xl transition-all"
+            className="text-sm font-bold text-white bg-navy hover:bg-primary px-5 py-2 rounded-xl transition-all shadow-md"
           >
             Log Out
           </button>
@@ -51,54 +121,162 @@ const Dashboard = () => {
       </nav>
 
       {/* Main Content Area */}
-      <main className="max-w-5xl mx-auto px-4 py-10 sm:py-16">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-navy mb-4 tracking-tight">
-            Where to next?
-          </h1>
-          <p className="text-lg text-brand-paragraph">
-            Choose whether you want to offer a ride or find a ride today.
-          </p>
-        </div>
-
-        {/* Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 px-4 sm:px-0">
-          
-          {/* Find a Ride Card */}
-          <div className="group bg-brand-card rounded-3xl p-8 border border-brand-border shadow-lg hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1 cursor-pointer flex flex-col items-center text-center">
-            <div className="w-20 h-20 bg-brand-bg rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary/10 transition-colors">
-              <span className="text-4xl">🔍</span>
+      <main className="max-w-5xl mx-auto px-4 py-10 sm:py-16 animate-fade-in-up">
+        {activeTab === 'home' ? (
+          <>
+            <div className="text-center mb-16 relative">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-primary/10 rounded-full blur-3xl -z-10"></div>
+              <h1 className="text-5xl sm:text-6xl font-extrabold text-navy mb-6 tracking-tight">
+                Where to next?
+              </h1>
+              <p className="text-xl text-brand-paragraph max-w-2xl mx-auto">
+                Join our community of verified drivers and passengers. Save money, reduce emissions, and meet great people.
+              </p>
             </div>
-            <h2 className="text-2xl font-bold text-navy mb-3">Find a Ride</h2>
-            <p className="text-brand-paragraph mb-8 px-4">
-              Looking for a trip? Search for drivers heading your way and book a seat instantly.
-            </p>
-            <button 
-              onClick={() => navigate('/find-ride')}
-              className="mt-auto w-full bg-primary hover:bg-secondary text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition-colors text-lg"
-            >
-              Search Rides
-            </button>
-          </div>
 
-          {/* Offer a Ride Card */}
-          <div className="group bg-brand-card rounded-3xl p-8 border border-brand-border shadow-lg hover:shadow-cyan/20 hover:border-cyan/50 transition-all duration-300 transform hover:-translate-y-1 cursor-pointer flex flex-col items-center text-center">
-            <div className="w-20 h-20 bg-brand-bg rounded-2xl flex items-center justify-center mb-6 group-hover:bg-cyan/10 transition-colors">
-              <span className="text-4xl">🚘</span>
+            {/* Action Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 px-4 sm:px-0 relative z-10">
+              
+              {/* Find a Ride Card */}
+              <div 
+                onClick={() => navigate('/find-ride')}
+                className="group bg-white/80 backdrop-blur-xl rounded-[2rem] p-10 border border-white/40 shadow-xl shadow-brand-border/50 hover:shadow-primary/20 hover:border-primary/50 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
+              >
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-brand-cyan transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+                <div className="w-24 h-24 bg-brand-bg rounded-3xl flex items-center justify-center mb-8 group-hover:bg-primary/10 transition-colors duration-500 shadow-inner">
+                  <span className="text-5xl transform group-hover:scale-110 transition-transform duration-500">🔍</span>
+                </div>
+                <h2 className="text-3xl font-extrabold text-navy mb-4">Find a Ride</h2>
+                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed">
+                  Looking for a trip? Search for drivers heading your way and book a seat instantly.
+                </p>
+                <div className="mt-auto w-full bg-primary group-hover:bg-secondary text-white font-bold py-4 px-6 rounded-2xl shadow-lg transition-colors text-lg flex items-center justify-center gap-2">
+                  <span>Search Rides</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </div>
+
+              {/* Offer a Ride Card */}
+              <div 
+                onClick={handleOfferRide}
+                className="group bg-white/80 backdrop-blur-xl rounded-[2rem] p-10 border border-white/40 shadow-xl shadow-brand-border/50 hover:shadow-brand-cyan/20 hover:border-brand-cyan/50 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer flex flex-col items-center text-center overflow-hidden relative"
+              >
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-cyan to-primary transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+                <div className="w-24 h-24 bg-brand-bg rounded-3xl flex items-center justify-center mb-8 group-hover:bg-brand-cyan/10 transition-colors duration-500 shadow-inner">
+                  <span className="text-5xl transform group-hover:scale-110 transition-transform duration-500">🚘</span>
+                </div>
+                <h2 className="text-3xl font-extrabold text-navy mb-4">Offer a Ride</h2>
+                <p className="text-brand-paragraph mb-10 text-lg leading-relaxed">
+                  Driving somewhere? Post your empty seats and split the cost with passengers.
+                </p>
+                <div className="mt-auto w-full bg-brand-cyan group-hover:bg-primary text-white font-bold py-4 px-6 rounded-2xl shadow-lg transition-colors text-lg flex items-center justify-center gap-2">
+                  <span>Create a Trip</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </div>
+
             </div>
-            <h2 className="text-2xl font-bold text-navy mb-3">Offer a Ride</h2>
-            <p className="text-brand-paragraph mb-8 px-4">
-              Driving somewhere? Post your empty seats and split the cost with passengers.
-            </p>
-            <button 
-              onClick={handleOfferRide}
-              className="mt-auto w-full bg-brand-cyan hover:bg-primary text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition-colors text-lg"
-            >
-              Create a Trip
-            </button>
-          </div>
+          </>
+        ) : (
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-10">
+              <h1 className="text-4xl font-extrabold text-navy tracking-tight mb-3">Support Center</h1>
+              <p className="text-brand-paragraph">Need help? Submit a ticket and our admin team will reach out to you.</p>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Create Ticket Form */}
+              <div className="md:col-span-1 bg-white rounded-3xl p-6 border border-brand-border shadow-lg h-fit">
+                <h2 className="text-xl font-bold text-navy mb-6 flex items-center gap-2">
+                  <span>📝</span> New Ticket
+                </h2>
+                <form onSubmit={handleCreateTicket} className="flex flex-col gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-brand-paragraph uppercase tracking-wider mb-2">Subject</label>
+                    <input
+                      type="text"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-3 text-navy font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
+                      placeholder="e.g. Payment Issue"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-brand-paragraph uppercase tracking-wider mb-2">Message</label>
+                    <textarea
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-3 text-navy font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow min-h-[120px] resize-y"
+                      placeholder="Describe your issue..."
+                      required
+                    ></textarea>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-primary hover:bg-secondary text-white font-bold py-3 rounded-xl shadow-md transition-colors disabled:opacity-50 mt-2"
+                  >
+                    {loading ? 'Sending...' : 'Send to Support'}
+                  </button>
+                </form>
+              </div>
 
-        </div>
+              {/* Tickets List */}
+              <div className="md:col-span-2 flex flex-col gap-4">
+                <div className="flex justify-between items-center mb-2">
+                  <h2 className="text-xl font-bold text-navy flex items-center gap-2">
+                    <span>📥</span> My Tickets
+                  </h2>
+                  <button 
+                    onClick={fetchTickets}
+                    className="text-xs font-bold text-primary hover:text-secondary underline cursor-pointer"
+                  >
+                    Refresh Status
+                  </button>
+                </div>
+                {tickets.length === 0 ? (
+                  <div className="bg-brand-bg rounded-3xl p-10 text-center border border-brand-border border-dashed">
+                    <span className="text-4xl opacity-50 block mb-4">📭</span>
+                    <p className="text-brand-paragraph font-medium">You haven't submitted any support tickets yet.</p>
+                  </div>
+                ) : (
+                  tickets.map((ticket) => (
+                    <div key={ticket._id} className="bg-white rounded-2xl p-6 border border-brand-border shadow-sm hover:shadow-md transition-shadow">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="text-lg font-bold text-navy">{ticket.subject}</h3>
+                          <p className="text-xs text-brand-muted mt-1">{new Date(ticket.createdAt).toLocaleString()}</p>
+                        </div>
+                        <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
+                          ticket.status === 'Open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
+                        }`}>
+                          {ticket.status}
+                        </span>
+                      </div>
+                      
+                      <div className="bg-brand-bg rounded-xl p-4 mb-4 border border-brand-border/30">
+                        <p className="text-xs text-brand-paragraph font-bold uppercase tracking-wider mb-2">You wrote:</p>
+                        <p className="text-sm text-navy whitespace-pre-wrap">{ticket.message}</p>
+                      </div>
+
+                      {ticket.adminReply ? (
+                        <div className="bg-brand-bg/50 border-l-4 border-brand-cyan rounded-r-xl p-4 mt-2">
+                          <p className="text-xs text-secondary font-bold uppercase tracking-wider mb-2 flex items-center gap-1">
+                            <span className="text-green-500">✔</span> Admin Reply:
+                          </p>
+                          <p className="text-sm text-navy font-semibold whitespace-pre-wrap leading-relaxed">{ticket.adminReply}</p>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-brand-muted italic mt-2 animate-pulse">Waiting for admin response...</p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

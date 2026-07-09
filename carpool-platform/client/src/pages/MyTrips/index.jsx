@@ -10,6 +10,29 @@ const MyTrips = () => {
   const [rides, setRides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('booked'); // 'booked' or 'posted'
+  const [verificationCodes, setVerificationCodes] = useState({});
+
+  const handleVerifyCode = async (rideId) => {
+    const code = verificationCodes[rideId];
+    if (!code) return toast.error('Please enter the verification code');
+    
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      await rideService.verifyTripCode(rideId, code, storedUser.token);
+      toast.success('Trip verified successfully!');
+      fetchMyTrips();
+      // Simulate redirect to payment
+      setTimeout(() => {
+        toast('Redirecting to Razorpay payment page...', { icon: '💸' });
+      }, 1000);
+    } catch (error) {
+      toast.error(error.message || 'Invalid verification code');
+    }
+  };
+
+  const handlePayment = (rideId) => {
+    toast('Redirecting to Razorpay payment page...', { icon: '💸' });
+  };
 
   const fetchMyTrips = async () => {
     try {
@@ -165,12 +188,56 @@ const MyTrips = () => {
                       </div>
                     </div>
                     {ride.status === 'active' && (
-                      <button
-                        onClick={() => handleCancelBooking(ride._id)}
-                        className="w-full mt-2 text-sm font-bold text-red-500 bg-red-50 hover:bg-red-100 py-2 rounded-lg transition-colors"
-                      >
-                        Cancel Booking
-                      </button>
+                      <div className="mt-2 border-t border-brand-border pt-4">
+                        {(() => {
+                          const myRecord = ride.passengers.find(p => p.user === user?._id || p.user?._id === user?._id);
+                          if (!myRecord) return null;
+
+                          if (myRecord.verificationStatus === 'Verified') {
+                            return (
+                              <div className="flex flex-col gap-3">
+                                <div className="bg-green-50 text-green-700 p-3 rounded-lg flex items-center justify-center gap-2 font-bold text-sm border border-green-200">
+                                  <span>✔</span> Trip Verified Successfully
+                                </div>
+                                <button
+                                  onClick={() => handlePayment(ride._id)}
+                                  className="w-full text-sm font-bold text-white bg-secondary hover:bg-secondary/90 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-md"
+                                >
+                                  <span>💳</span> Proceed to Payment
+                                </button>
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div className="flex flex-col gap-3">
+                                <p className="text-xs text-brand-paragraph text-center">Ask your driver for the 6-digit Trip Verification Code</p>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Enter 6-digit code"
+                                    maxLength={6}
+                                    value={verificationCodes[ride._id] || ''}
+                                    onChange={(e) => setVerificationCodes({ ...verificationCodes, [ride._id]: e.target.value })}
+                                    className="flex-1 bg-white border border-brand-border rounded-lg px-4 py-2 text-center text-lg tracking-widest font-mono font-bold focus:ring-2 focus:ring-primary focus:outline-none"
+                                  />
+                                  <button
+                                    onClick={() => handleVerifyCode(ride._id)}
+                                    className="bg-primary hover:bg-secondary text-white font-bold px-6 rounded-lg transition-colors whitespace-nowrap"
+                                  >
+                                    Verify & Continue
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          }
+                        })()}
+                        <button
+                          onClick={() => handleCancelBooking(ride._id)}
+                          className="w-full mt-4 text-xs font-bold text-red-500 bg-red-50 hover:bg-red-100 py-2 rounded-lg transition-colors"
+                        >
+                          Cancel Booking
+                        </button>
+                      </div>
                     )}
                   </div>
                 ) : (
@@ -179,11 +246,24 @@ const MyTrips = () => {
                      {ride.passengers.length === 0 ? (
                        <p className="text-sm text-brand-muted">No passengers yet.</p>
                      ) : (
-                       <div className="flex -space-x-3">
+                       <div className="flex flex-col gap-3 mt-2">
                          {ride.passengers.map((p, idx) => (
-                            <div key={idx} className="w-8 h-8 rounded-full bg-cyan border-2 border-white flex items-center justify-center text-white text-xs font-bold z-10" title="Passenger">
-                              P
-                            </div>
+                           <div key={idx} className="bg-white rounded-lg p-3 shadow-sm border border-brand-border flex justify-between items-center">
+                             <div>
+                               <p className="text-sm font-bold text-navy">{p.user?.name || 'Passenger'}</p>
+                               <div className="flex items-center gap-2 mt-1">
+                                 <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${p.verificationStatus === 'Verified' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                   {p.verificationStatus}
+                                 </span>
+                               </div>
+                             </div>
+                             <div className="text-right">
+                               <p className="text-[10px] text-brand-muted uppercase font-bold tracking-wider mb-1">Verification Code</p>
+                               <p className={`text-lg font-mono font-bold tracking-widest px-3 py-1 rounded-md ${p.verificationStatus === 'Verified' ? 'bg-green-50 text-green-600 line-through opacity-50' : 'bg-primary/10 text-primary'}`}>
+                                 {p.tripVerificationCode || '------'}
+                               </p>
+                             </div>
+                           </div>
                          ))}
                        </div>
                      )}
